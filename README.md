@@ -1,6 +1,6 @@
 # KubeJS Config Manager
 
-KubeJS 附加模组,用于管理配置文件的分发。基于版本号比较,自动将 `kubejs/` 下的配置源目录同步到游戏根目录的 `config/` 与 `defaultconfigs/`。
+KubeJS 附加模组,用于管理配置文件的分发。基于版本号比较,自动将 `kubejs/` 下的配置源目录同步到游戏根目录的 `config/` 与 `defaultconfigs/`。本mod由AI编写。
 
 ## 功能
 
