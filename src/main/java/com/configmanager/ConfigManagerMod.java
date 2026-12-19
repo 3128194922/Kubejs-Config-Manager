@@ -1,14 +1,11 @@
 package com.configmanager;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
 import java.io.IOException;
-import java.io.Reader;
 import java.nio.file.*;
 import java.util.stream.Stream;
 
@@ -16,7 +13,6 @@ import java.util.stream.Stream;
 public class ConfigManagerMod {
     public static final String MODID = "configmanager";
     static final Logger LOGGER = LogUtils.getLogger();
-    private static final Gson GSON = new Gson();
 
     public ConfigManagerMod() {
         // 同步 config 目录
@@ -36,17 +32,12 @@ public class ConfigManagerMod {
         Path gameDir = FMLPaths.GAMEDIR.get();
         Path kubejsConfigDir = gameDir.resolve("kubejs").resolve(sourceSubDir);
         Path targetConfigDir = gameDir.resolve(targetSubDir);
-        Path kubejsVersionFile = kubejsConfigDir.resolve("version.json");
-        Path targetVersionFile = targetConfigDir.resolve("version.json");
 
         // 确保 kubejs/<sourceSubDir> 文件夹存在
         if (!Files.isDirectory(kubejsConfigDir)) {
             try {
                 Files.createDirectories(kubejsConfigDir);
-                JsonObject defaultVersion = new JsonObject();
-                defaultVersion.addProperty("version", "1.0.0");
-                Files.writeString(kubejsVersionFile, GSON.toJson(defaultVersion));
-                LOGGER.info("[{}] Created kubejs/{}/ with default version.json", tag, sourceSubDir);
+                LOGGER.info("[{}] Created kubejs/{}/", tag, sourceSubDir);
                 return;
             } catch (IOException e) {
                 LOGGER.error("[{}] Failed to create kubejs/{}/", tag, sourceSubDir, e);
@@ -54,74 +45,13 @@ public class ConfigManagerMod {
             }
         }
 
-        if (!Files.isRegularFile(kubejsVersionFile)) {
-            try {
-                JsonObject defaultVersion = new JsonObject();
-                defaultVersion.addProperty("version", "1.0.0");
-                Files.writeString(kubejsVersionFile, GSON.toJson(defaultVersion));
-                LOGGER.info("[{}] Created default version.json", tag);
-            } catch (IOException e) {
-                LOGGER.error("[{}] Failed to create version.json", tag, e);
-                return;
-            }
-        }
-
-        String kubejsVersion = readVersion(kubejsVersionFile, tag);
-        if (kubejsVersion == null) {
-            LOGGER.error("[{}] Failed to read version from kubejs/{}/version.json", tag, sourceSubDir);
-            return;
-        }
-
-        String targetVersion = readVersion(targetVersionFile, tag);
-
-        if (targetVersion == null) {
-            LOGGER.info("[{}] No {} version found, skipping sync", tag, targetSubDir);
-            return;
-        }
-
-        if (compareVersions(kubejsVersion, targetVersion) > 0) {
-            LOGGER.info("[{}] New {} version detected: {} -> {}, syncing...", tag, targetSubDir, targetVersion, kubejsVersion);
-            copyConfigFiles(kubejsConfigDir, targetConfigDir, tag);
-        } else {
-            LOGGER.info("[{}] {} version unchanged ({}), skipping sync", tag, targetSubDir, targetVersion);
-        }
-    }
-
-    private String readVersion(Path versionFile, String tag) {
-        if (!Files.isRegularFile(versionFile)) {
-            return null;
-        }
-        try (Reader reader = Files.newBufferedReader(versionFile)) {
-            JsonObject json = GSON.fromJson(reader, JsonObject.class);
-            if (json != null && json.has("version")) {
-                return json.get("version").getAsString();
-            }
-        } catch (IOException e) {
-            LOGGER.error("[{}] Failed to read {}", tag, versionFile, e);
-        }
-        return null;
+        // 每次启动都无条件覆盖，不再读取或比较 version.json
+        LOGGER.info("[{}] Syncing {} from kubejs/{}", tag, targetSubDir, sourceSubDir);
+        copyConfigFiles(kubejsConfigDir, targetConfigDir, tag);
     }
 
     /**
-     * 比较两个语义化版本号。返回负数表示 v1 < v2，零表示相等，正数表示 v1 > v2。
-     */
-    private int compareVersions(String v1, String v2) {
-        String[] parts1 = v1.split("\\.");
-        String[] parts2 = v2.split("\\.");
-        int maxLen = Math.max(parts1.length, parts2.length);
-
-        for (int i = 0; i < maxLen; i++) {
-            int num1 = i < parts1.length ? Integer.parseInt(parts1[i]) : 0;
-            int num2 = i < parts2.length ? Integer.parseInt(parts2[i]) : 0;
-            if (num1 != num2) {
-                return num1 - num2;
-            }
-        }
-        return 0;
-    }
-
-    /**
-     * 将源目录下的所有文件（除 version.json 自身）复制到目标目录。
+     * 将源目录下的所有普通文件（保留相对路径）复制到目标目录。
      */
     private void copyConfigFiles(Path sourceDir, Path targetDir, String tag) {
         try {
