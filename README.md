@@ -8,6 +8,7 @@ KubeJS 附加模组,用于管理配置文件的分发。每次游戏启动时,�
 - **defaultconfigs 同步**:将 `kubejs/default-config-manager/` 下的文件同步到 `defaultconfigs/`
 - 两路同步互不干扰
 - 每次启动都会尝试覆盖目标文件,不再读取或比较 `version.json`
+- 目标文件不存在时直接新建复制,存在时才执行覆盖复制
 
 ## 工作机制
 

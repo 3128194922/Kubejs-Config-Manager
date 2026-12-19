@@ -68,8 +68,13 @@ public class ConfigManagerMod {
 
                 try {
                     Files.createDirectories(targetFile.getParent());
-                    Files.copy(sourceFile, targetFile, StandardCopyOption.REPLACE_EXISTING);
-                    LOGGER.debug("[{}] Copied: {}", tag, relativePath);
+                    if (Files.exists(targetFile)) {
+                        Files.copy(sourceFile, targetFile, StandardCopyOption.REPLACE_EXISTING);
+                        LOGGER.debug("[{}] Overwrote: {}", tag, relativePath);
+                    } else {
+                        Files.copy(sourceFile, targetFile);
+                        LOGGER.debug("[{}] Created: {}", tag, relativePath);
+                    }
                 } catch (IOException e) {
                     LOGGER.error("[{}] Failed to copy {}: {}", tag, relativePath, e.getMessage());
                 }
